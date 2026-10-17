@@ -155,7 +155,7 @@ class FakeInstance:
             "namespace": self.namespace,
             "state": self.state,
             "next_fire_at": _iso(self.timer_at) if self.timer_at else None,
-            "priority": 0,
+            "priority": "Normal",
             "timezone": "UTC",
             "metadata": self.metadata,
             "context": {"data": self.data, "config": {}, "audit": [], "runtime": {}},
@@ -508,7 +508,7 @@ class FakeEngine:
             metadata=body.get("metadata"),
             idempotency_key=body.get("idempotency_key"),
         )
-        return _Response(201, inst.to_json())
+        return _Response(201, {"id": inst.id})
 
     def _list_instances(self, query: dict[str, str], **_: Any) -> _Response:
         items = [

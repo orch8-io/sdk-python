@@ -27,6 +27,7 @@ from orch8.types import (
     SequenceDefinition,
     Session,
     StepOutput,
+    CreateInstanceResponse,
     TaskInstance,
     TriggerDef,
     WorkerTask,
@@ -422,13 +423,14 @@ async def test_list_sequence_versions(client: Orch8Client) -> None:
 
 @respx.mock
 async def test_create_instance(client: Orch8Client) -> None:
+    # The engine answers POST /instances with just the id.
     respx.post(f"{BASE}/instances").mock(
-        return_value=httpx.Response(201, json=INSTANCE_JSON)
+        return_value=httpx.Response(201, json={"id": "inst-1"})
     )
     result = await client.create_instance({"sequence_id": "seq-1"})
-    assert isinstance(result, TaskInstance)
+    assert isinstance(result, CreateInstanceResponse)
     assert result.id == "inst-1"
-    assert result.state == "pending"
+    assert result.deduplicated is None
 
 
 @respx.mock

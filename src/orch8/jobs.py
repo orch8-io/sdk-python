@@ -48,7 +48,9 @@ class Job(BaseModel):
     id: str
     instance_id: str
     handler: str
-    status: JobStatus
+    # Open on purpose: ``JobStatus`` lists today's values but a newer engine may
+    # add more, and one unknown status must not fail a whole page decode.
+    status: JobStatus | str
     created_at: str
     run_at: str | None = None
     attempts: list[JobAttempt] | int | None = None
@@ -91,7 +93,7 @@ class JobsClient:
         payload: Any = None,
         *,
         queue: str | None = None,
-        priority: int | None = None,
+        priority: str | int | None = None,
         retry: JobRetry | Mapping[str, Any] | None = None,
         delay_ms: int | None = None,
         run_at: datetime | str | None = None,

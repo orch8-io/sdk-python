@@ -78,6 +78,14 @@ class CreateSequenceResponse(BaseModel):
     warnings: list[str] | None = None
 
 
+class CreateInstanceResponse(BaseModel):
+    """Body of ``POST /instances``: the engine returns only the id (and
+    ``deduplicated: true`` on an idempotent replay), not the full instance."""
+
+    id: str
+    deduplicated: bool | None = None
+
+
 class TaskInstance(BaseModel):
     id: str
     sequence_id: str
@@ -85,7 +93,9 @@ class TaskInstance(BaseModel):
     namespace: str
     state: str
     next_fire_at: str | None = None
-    priority: int = 0
+    # Engine serializes the PascalCase name ("Normal"); ints are tolerated for
+    # older fixtures. Kept open so a future level never breaks decoding.
+    priority: str | int = "Normal"
     timezone: str = "UTC"
     metadata: Any = None
     context: ExecutionContext = ExecutionContext()
@@ -509,7 +519,7 @@ class CreateInstanceRequest(BaseModel):
     tenant_id: str | None = None
     namespace: str | None = None
     state: str | None = None
-    priority: int | None = None
+    priority: str | int | None = None
     timezone: str | None = None
     metadata: Any = None
     context: dict[str, Any] | None = None

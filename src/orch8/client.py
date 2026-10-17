@@ -68,6 +68,7 @@ from .types import (
     StepOutput,
     SyncRequest,
     SyncResponse,
+    CreateInstanceResponse,
     TaskInstance,
     TelemetryBatchItem,
     TriggerDef,
@@ -345,11 +346,11 @@ class Orch8Client:
 
     async def create_instance(
         self, body: dict[str, Any] | CreateInstanceRequest
-    ) -> TaskInstance:
+    ) -> CreateInstanceResponse:
         data = await self._request(
             "POST", "/instances", json=self._prepare_instance(self._body(body))
         )
-        return TaskInstance.model_validate(data)
+        return CreateInstanceResponse.model_validate(data)
 
     async def batch_create_instances(
         self, instances: list[dict[str, Any]]
