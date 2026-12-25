@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Generic, TypeVar
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 T = TypeVar("T")
 
@@ -33,6 +33,7 @@ class ResponseEvent(RequestEvent):
 
 
 class Page(BaseModel, Generic[T]):
+    has_more: bool = False
     items: list[T]
     next_cursor: str | None = None
     total: int | None = None
@@ -266,7 +267,7 @@ class FireTriggerResponse(BaseModel):
 
 
 class BulkResponse(BaseModel):
-    updated: int
+    updated: int = Field(validation_alias=AliasChoices("count", "updated"))
 
 
 class BatchCreateResponse(BaseModel):

@@ -548,9 +548,16 @@ class Orch8Client:
 
     # -- Bulk --
 
+    @staticmethod
+    def _validate_bulk_filter(criteria: dict[str, Any]) -> None:
+        unknown = criteria.keys() - {"tenant_id", "namespace", "sequence_id", "metadata", "states"}
+        if unknown:
+            raise ValueError(f"Unknown bulk filters: {sorted(unknown)}")
+
     async def bulk_update_state(
         self, criteria: dict[str, Any], state: str
     ) -> BulkResponse:
+        self._validate_bulk_filter(criteria)
         data = await self._request(
             "PATCH",
             "/instances/bulk/state",
@@ -561,6 +568,9 @@ class Orch8Client:
     async def bulk_reschedule(
         self, criteria: dict[str, Any], offset_secs: int
     ) -> BulkResponse:
+        self._validate_bulk_filter(criteria)
+        if any(s in ("completed", "cancelled", "failed") for s in criteria.get("states") or []):
+            raise ValueError("Cannot reschedule terminal states")
         data = await self._request(
             "PATCH",
             "/instances/bulk/reschedule",
@@ -812,8 +822,8 @@ class Orch8Client:
         )
 
     async def list_worker_tasks(self, **filters: Any) -> list[WorkerTask]:
-        data = await self._request("GET", "/workers/tasks", params=filters)
-        return [WorkerTask.model_validate(d) for d in data]
+        page = await self.request_page("/workers/tasks", filters)
+        return [WorkerTask.model_validate(d) for d in page.items]
 
     async def get_worker_task_stats(self) -> dict[str, Any]:
         data = await self._request("GET", "/workers/tasks/stats")

@@ -15,6 +15,17 @@ from orch8.types import WorkerTask
 pytest_plugins = ["orch8.testing.pytest_plugin"]
 
 
+async def test_worker_pages(orch8_engine: FakeEngine, orch8_client: Orch8Client) -> None:
+    first = orch8_engine.enqueue_task("mail")
+    second = orch8_engine.enqueue_task("mail")
+    orch8_engine.enqueue_task("other")
+    query = {"handler_name": "mail", "limit": 1}
+    page = await orch8_client.request_page("/workers/tasks", query)
+    assert page.has_more and [item["id"] for item in page.items] == [second.id]
+    tasks = await orch8_client.list_worker_tasks(**query, offset=1)
+    assert [task.id for task in tasks] == [first.id]
+
+
 class Retryable(Exception):
     retryable = True
 

@@ -123,7 +123,7 @@ async def test_observers_and_page_metadata() -> None:
     route = respx.get(f"{BASE}/instances").mock(
         return_value=httpx.Response(
             200,
-            json={"items": [{"id": "i1"}], "next_cursor": "next", "total": 4},
+            json={"items": [{"id": "i1"}], "next_cursor": "next", "total": 4, "has_more": True},
         )
     )
     async with Orch8Client(
@@ -137,6 +137,7 @@ async def test_observers_and_page_metadata() -> None:
     assert page.items == [{"id": "i1"}]
     assert page.next_cursor == "next"
     assert page.total == 4
+    assert page.has_more
     assert len(responses) == 1
     assert responses[0].status == 200
 
@@ -607,10 +608,16 @@ async def test_bulk_update_state(client: Orch8Client) -> None:
     assert result.updated == 10
 
 
+@pytest.mark.parametrize("criteria", [{"state": "scheduled"}, {"states": ["scheduled", "failed"]}])
+async def test_unsafe_reschedule_filter(client: Orch8Client, criteria: dict) -> None:
+    with pytest.raises(ValueError):
+        await client.bulk_reschedule(criteria, 60)
+
+
 @respx.mock
 async def test_bulk_reschedule(client: Orch8Client) -> None:
     respx.patch(f"{BASE}/instances/bulk/reschedule").mock(
-        return_value=httpx.Response(200, json={"updated": 4})
+        return_value=httpx.Response(200, json={"count": 4})
     )
     result = await client.bulk_reschedule(
         criteria={"tenant_id": "t-1"}, offset_secs=300
@@ -1112,9 +1119,11 @@ async def test_list_approvals(client: Orch8Client) -> None:
 
 
 @respx.mock
-async def test_list_worker_tasks(client: Orch8Client) -> None:
+@pytest.mark.parametrize("paged", [True, False])
+async def test_list_worker_tasks(client: Orch8Client, paged: bool) -> None:
+    tasks = [WORKER_TASK_JSON]
     respx.get(f"{BASE}/workers/tasks").mock(
-        return_value=httpx.Response(200, json=[WORKER_TASK_JSON])
+        return_value=httpx.Response(200, json={"items": tasks, "has_more": True} if paged else tasks)
     )
     result = await client.list_worker_tasks()
     assert isinstance(result, list)

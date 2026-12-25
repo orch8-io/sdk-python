@@ -294,3 +294,9 @@ except Orch8Error as exc:
 uv sync --extra dev
 uv run pytest
 ```
+
+## Worker task listings
+
+Use `await client.request_page("/workers/tasks", {"limit": 50})` to inspect tasks without claiming them.
+On engine 0.8.1, advance `offset` by the number of returned tasks while
+`has_more` is true. Older engines return arrays without a continuation flag.

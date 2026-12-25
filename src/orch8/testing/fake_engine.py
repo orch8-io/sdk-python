@@ -646,14 +646,26 @@ class FakeEngine:
         return self._claim(body, queue)
 
     def _list_tasks(self, query: dict[str, str], **_: Any) -> _Response:
+        try:
+            offset = int(query.get("offset", "0"))
+            limit = int(query.get("limit", "50"))
+            if offset < 0 or limit < 0:
+                raise ValueError
+        except ValueError as exc:
+            raise _HttpError(400, "invalid pagination") from exc
+        limit = max(1, min(1000, limit))
+        states = query.get("state", "").split(",")
+        tasks = [
+            t.to_json()
+            for t in reversed(self.tasks.values())
+            if (not query.get("state") or t.state in states)
+            and query.get("handler_name") in (None, t.handler_name)
+            and query.get("worker_id") in (None, t.worker_id)
+            and query.get("queue_name") in (None, t.queue_name)
+            and (query.get("default_queue") != "true" or t.queue_name is None)
+        ]
         return _Response(
-            200,
-            [
-                t.to_json()
-                for t in self.tasks.values()
-                if query.get("state") in (None, t.state)
-                and query.get("handler_name") in (None, t.handler_name)
-            ],
+            200, {"items": tasks[offset : offset + limit], "has_more": len(tasks) > offset + limit}
         )
 
     def _leased(self, id: str, body: Any, *, allow_completed: bool = False) -> FakeTask:
